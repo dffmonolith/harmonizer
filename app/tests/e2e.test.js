@@ -581,10 +581,12 @@ function serveDir(dir){
     await page.waitForTimeout(100);
     const exItems = await page.$$('#examplesMenu button');
     check('the Examples menu lists the files in data/', exItems.length >= 1);
+    const exFile = await exItems[0].getAttribute('title');   // the example's file name (The Coolin is .mxl since Nov 2026)
+    const exTitle = /\.(mid|midi|kar)$/i.test(exFile) ? 'Import MIDI file' : 'Import MusicXML';
     await exItems[0].click();
     await page.waitForTimeout(900);
     if (!(await page.$eval('#importOverlay', el => el.hidden))){
-      check('v2.43: the import dialog for a MIDI example is titled "Import MIDI file"', (await page.$eval('#importTitle', el => el.textContent)) === 'Import MIDI file');
+      check('v2.43: the import dialog for the first example (' + exFile + ') is titled "' + exTitle + '"', (await page.$eval('#importTitle', el => el.textContent)) === exTitle);
       await page.click('#importOkBtn'); await page.waitForTimeout(600);
     }
     await closeReport();
@@ -776,7 +778,7 @@ function serveDir(dir){
 
   // ---- v2.26: divisi on one stave ----
   {
-    const coolin = path.join(path.dirname(appDir), 'data', 'Barber-The-Coolin.mid');
+    const coolin = path.join(__dirname, 'fixtures', 'Barber-The-Coolin.mid');  // v3.0+: the MIDI version, kept for these import checks (the Examples menu now uses the .mxl)
     if (fs.existsSync(coolin)){
       await page.evaluate(() => { document.getElementById('importDivisiBox').checked = true; });   // (an earlier import turned it off)
       await page.setInputFiles('#loadJsonInput', coolin);
@@ -861,7 +863,7 @@ function serveDir(dir){
       check('...and come in as Soprano, Alto, Tenor, Bass', /Soprano \(melody\), Alto, Tenor, Bass/.test(await page.$eval('#statusText', el => el.textContent)));
       check('a clean MIDI import leaves the report closed, but the button is there', await page.$eval('#importReportOverlay', el => el.hidden) && await page.$eval('#importReportBtn', el => !el.hidden));
     }
-    const coolin = path.join(path.dirname(appDir), 'data', 'Barber-The-Coolin.mid');
+    const coolin = path.join(__dirname, 'fixtures', 'Barber-The-Coolin.mid');  // v3.0+: the MIDI version, kept for these import checks (the Examples menu now uses the .mxl)
     if (fs.existsSync(coolin)){
       await page.setInputFiles('#loadJsonInput', coolin);
       await page.waitForTimeout(700);
